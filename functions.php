@@ -127,6 +127,9 @@ include_once get_theme_file_path('/inc/seo.php');
 // Google Analytics 4 (live site, logged-out visitors only)
 include_once get_theme_file_path('/inc/analytics.php');
 
+// Contact form submissions → ProjectAire CRM pipeline
+include_once get_theme_file_path('/inc/crm.php');
+
 // Custom Post Types
 include_once get_theme_file_path('/src/cpt/projects.php');
 include_once get_theme_file_path('/src/cpt/team.php');

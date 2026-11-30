@@ -60,6 +60,22 @@ function suburbancm_crm_register_setting() {
 					? esc_html__( 'Set in wp-config.php (SUBURBANCM_CRM_INQUIRY_URL).', 'suburbancm' )
 					: esc_html__( 'Contact form submissions are posted here (ProjectAire › CRM › inquiry link). Leave blank to turn off.', 'suburbancm' )
 			);
+
+			$blocked = (array) get_option( 'suburbancm_crm_blocked', [] );
+			if ( $blocked ) {
+				echo '<details style="margin-top:8px"><summary>' . esc_html( sprintf( /* translators: %d: count */ _n( '%d recent submission kept out of the CRM as likely spam', '%d recent submissions kept out of the CRM as likely spam', count( $blocked ), 'suburbancm' ), count( $blocked ) ) ) . '</summary><ul style="margin:8px 0 0 1em;list-style:disc">';
+				foreach ( $blocked as $row ) {
+					printf(
+						'<li><strong>%s</strong> · %s &lt;%s&gt; · <em>%s</em><br><span class="description">%s</span></li>',
+						esc_html( wp_date( 'M j, g:ia', (int) $row['time'] ) ),
+						esc_html( $row['name'] ),
+						esc_html( $row['email'] ),
+						esc_html( implode( ', ', (array) $row['reasons'] ) ),
+						esc_html( $row['message'] )
+					);
+				}
+				echo '</ul><p class="description">' . esc_html__( 'These still arrived by the normal form email.', 'suburbancm' ) . '</p></details>';
+			}
 		},
 		'general'
 	);
@@ -136,6 +152,121 @@ function suburbancm_crm_payload( array $fields ) {
 }
 
 /**
+ * Why a submission looks like spam. Empty when it looks like a real lead.
+ *
+ * Each sign adds points; 3 or more is spam. One weak sign (a single link, a short note)
+ * never blocks a lead on its own.
+ *
+ * @param array  $payload CRM payload (name, email, message, ...).
+ * @param string $ip      Submitter IP, for repeat-submission checks. '' to skip them.
+ * @return string[]
+ */
+function suburbancm_crm_spam_reasons( array $payload, $ip = '' ) {
+	$name    = (string) ( $payload['name'] ?? '' );
+	$email   = strtolower( (string) ( $payload['email'] ?? '' ) );
+	$message = (string) ( $payload['message'] ?? '' );
+	$all     = implode( ' ', array_map( 'strval', $payload ) );
+	$score   = 0;
+	$reasons = [];
+	$flag    = static function ( $points, $reason ) use ( &$score, &$reasons ) {
+		$score    += $points;
+		$reasons[] = $reason;
+	};
+
+	// Links: one can be legit (a plan room, a listing), several rarely are.
+	$links = preg_match_all( '~https?://|www\.|\[url|<a\s~i', $all );
+	if ( $links >= 3 ) {
+		$flag( 3, "{$links} links" );
+	} elseif ( $links ) {
+		$flag( 2, 'link in message' );
+	}
+
+	// Sales pitches and the usual junk.
+	$pitch = '~\b(seo|backlinks?|search engine|rank(ing)? (your|on)|first page of google|web ?design|website (design|redesign|traffic)|'
+		. 'digital marketing|lead generation|guest post|domain authority|crypto|bitcoin|forex|casino|viagra|cialis|loan offer|'
+		. 'business (funding|loan)|working capital|merchant cash|virtual assistant|outsourc\w*|appointment setting|'
+		. 'unsubscribe|opt[- ]?out|reply (stop|no)|whatsapp|telegram|ai (chatbot|agent)|explainer video)\b~i';
+	if ( preg_match( $pitch, $all, $m ) ) {
+		$flag( 3, 'pitch: "' . strtolower( $m[0] ) . '"' );
+	}
+
+	// Mostly non-Latin text (Cyrillic, CJK, etc.) on an Idaho contractor's form.
+	$letters = preg_match_all( '/\p{L}/u', $all );
+	$latin   = preg_match_all( '/\p{Latin}/u', $all );
+	if ( $letters >= 10 && $latin / $letters < 0.6 ) {
+		$flag( 3, 'mostly non-Latin text' );
+	}
+
+	// Bot-style names: links or digits, or random strings like "fJkqLwPzTx".
+	if ( preg_match( '~https?://|www\.|\d{3,}~i', $name ) ) {
+		$flag( 3, 'link or number in name' );
+	}
+	foreach ( preg_split( '/\s+/', $name ) as $word ) {
+		$case_flips = preg_match_all( '/(?<=\p{Ll})\p{Lu}/u', $word );
+		if ( mb_strlen( $word ) >= 6 && ( $case_flips >= 2 || ( preg_match( '/^[a-z]+$/i', $word ) && ! preg_match( '/[aeiouy]/i', $word ) ) ) ) {
+			$flag( 2, 'random-looking name' );
+			break;
+		}
+	}
+	if ( preg_match( '/^[\p{L}\d]{12,}$/u', trim( $message ) ) ) {
+		$flag( 2, 'random-looking message' );
+	}
+
+	// Throwaway inboxes.
+	$domain     = substr( strrchr( $email, '@' ) ?: '', 1 );
+	$disposable = [ 'mailinator.com', 'guerrillamail.com', 'sharklasers.com', '10minutemail.com', 'temp-mail.org', 'tempmail.com', 'yopmail.com', 'trashmail.com', 'getnada.com', 'dispostable.com', 'maildrop.cc', 'mohmal.com', 'emailondeck.com', 'throwawaymail.com' ];
+	if ( $domain && in_array( $domain, (array) apply_filters( 'suburbancm_crm_disposable_domains', $disposable ), true ) ) {
+		$flag( 3, "disposable email ({$domain})" );
+	}
+
+	// Nothing to go on: no message and no phone.
+	if ( strlen( trim( $message ) ) < 10 && empty( $payload['phone'] ) ) {
+		$flag( 1, 'no real message' );
+	}
+
+	// Repeats: same email in the last 10 minutes, or 4+ from one IP in an hour.
+	if ( $email ) {
+		$key = 'scm_crm_e_' . md5( $email );
+		if ( get_transient( $key ) ) {
+			$flag( 3, 'repeat submission' );
+		}
+		set_transient( $key, 1, 10 * MINUTE_IN_SECONDS );
+	}
+	if ( $ip ) {
+		$key   = 'scm_crm_ip_' . md5( $ip );
+		$count = (int) get_transient( $key ) + 1;
+		set_transient( $key, $count, HOUR_IN_SECONDS );
+		if ( $count > 3 ) {
+			$flag( 3, "{$count} submissions from one IP this hour" );
+		}
+	}
+
+	$reasons = $score >= 3 ? $reasons : [];
+	return (array) apply_filters( 'suburbancm_crm_spam_reasons', $reasons, $payload, $score );
+}
+
+/**
+ * Keep the last 25 blocked submissions (shown under Settings › General › CRM inquiry URL).
+ *
+ * @param array    $payload CRM payload.
+ * @param string[] $reasons Why it was blocked.
+ */
+function suburbancm_crm_log_blocked( array $payload, array $reasons ) {
+	$log = (array) get_option( 'suburbancm_crm_blocked', [] );
+	array_unshift(
+		$log,
+		[
+			'time'    => time(),
+			'name'    => mb_substr( (string) ( $payload['name'] ?? '' ), 0, 60 ),
+			'email'   => mb_substr( (string) ( $payload['email'] ?? '' ), 0, 80 ),
+			'message' => mb_substr( (string) ( $payload['message'] ?? '' ), 0, 140 ),
+			'reasons' => $reasons,
+		]
+	);
+	update_option( 'suburbancm_crm_blocked', array_slice( $log, 0, 25 ), false );
+}
+
+/**
  * Post a finished WPForms submission to the CRM.
  *
  * @param array $fields    Processed fields.
@@ -150,6 +281,14 @@ function suburbancm_crm_send_inquiry( $fields, $entry, $form_data ) {
 
 	$payload = apply_filters( 'suburbancm_crm_payload', suburbancm_crm_payload( (array) $fields ), $fields, $form_data );
 	if ( empty( $payload['email'] ) && empty( $payload['phone'] ) ) {
+		return;
+	}
+
+	// Likely spam still arrives by the normal WPForms email; it just stays out of the pipeline.
+	$ip      = function_exists( 'wpforms_get_ip' ) ? wpforms_get_ip() : ( $_SERVER['REMOTE_ADDR'] ?? '' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$reasons = suburbancm_crm_spam_reasons( $payload, (string) $ip );
+	if ( $reasons ) {
+		suburbancm_crm_log_blocked( $payload, $reasons );
 		return;
 	}
 

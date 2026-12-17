@@ -70,9 +70,9 @@ $form_id   = suburbancm_bidder_form_id();
 				<div class="scm-empty">
 					<div class="scm-empty__text">
 						<p class="scm-d scm-h-s"><?php esc_html_e( 'No open bids right now.', 'suburbancm' ); ?></p>
-						<p><?php esc_html_e( "New Invitations to Bid are posted here first, with plans, specs and pre-bid meeting details. Register below and we'll let you know when the next project goes out to bid.", 'suburbancm' ); ?></p>
+						<p><?php echo esc_html( __( 'New Invitations to Bid are posted here first, with plans, specs and pre-bid meeting details.', 'suburbancm' ) . ' ' . ( $form_id ? __( "Register below and we'll let you know when the next project goes out to bid.", 'suburbancm' ) : __( 'Join us on ProjectAire below to ask to bid when the next project goes out.', 'suburbancm' ) ) ); ?></p>
 					</div>
-					<a class="scm-btn" href="#register"><?php esc_html_e( 'Register your company ↓', 'suburbancm' ); ?></a>
+					<a class="scm-btn" href="#register"><?php echo esc_html( $form_id ? __( 'Register your company ↓', 'suburbancm' ) : __( 'How to bid with us ↓', 'suburbancm' ) ); ?></a>
 				</div>
 			<?php endif; ?>
 		</div>
@@ -92,14 +92,15 @@ $form_id   = suburbancm_bidder_form_id();
 				] ) . ' --><!-- wp:wpforms/form-selector {"formId":"' . $form_id . '","displayTitle":false,"displayDesc":false} /--><!-- /wp:suburbancm/form-panel -->'
 			);
 		} else {
-			// No registration form yet: point subcontractors to the contact form (and skip the footer's own band).
+			// No registration form: send subcontractors to our company page on ProjectAire Community,
+			// where they join free and ask to bid in Bid Center (and skip the footer's own band).
 			add_filter( 'suburbancm_footer_cta', '__return_false' );
 			echo do_blocks( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- block output.
 				'<!-- wp:suburbancm/cta-1 ' . wp_json_encode( [
-					'title'       => __( 'Get on our bidder list.', 'suburbancm' ),
-					'description' => __( 'Send us your company name, trade and contact details, and we\'ll let you know when projects in your trade go out to bid.', 'suburbancm' ),
-					'buttonText'  => __( 'Register through our contact form →', 'suburbancm' ),
-					'buttonUrl'   => home_url( '/contact/' ),
+					'title'       => __( 'Bid with us on ProjectAire.', 'suburbancm' ),
+					'description' => __( 'We put projects out for bid through the ProjectAire Bid Center. Create a free account, find Suburban Construction Management, and ask to bid on the projects that fit your trade.', 'suburbancm' ),
+					'buttonText'  => __( 'Find us on ProjectAire ↗', 'suburbancm' ),
+					'buttonUrl'   => apply_filters( 'suburbancm_bid_community_url', 'https://projectaire.app/community/company/suburban-construction-management' ),
 				] ) . ' /-->'
 			);
 		}

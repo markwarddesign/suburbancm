@@ -19,10 +19,10 @@ $footer_links = [
 // the privacy policy, and any page that already ends in its own CTA block.
 // Templates can still switch it off with the suburbancm_footer_cta filter.
 $suburbancm_show_cta = ! is_front_page()
-	&& ! is_page( [ 'contact', 'safety-report', 'privacy-policy' ] )
+	&& ! is_page( [ 'contact', 'request-a-consultation', 'safety-report', 'privacy-policy' ] )
 	&& ! ( is_singular() && ( has_block( 'suburbancm/cta-1' ) || has_block( 'suburbancm/cta-2' ) ) );
 if ( apply_filters( 'suburbancm_footer_cta', $suburbancm_show_cta ) ) {
-    echo do_blocks( '<!-- wp:suburbancm/cta-1 {"buttonText":"Request a consultation →","buttonUrl":"/contact/","align":"full"} /-->' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+    echo do_blocks( '<!-- wp:suburbancm/cta-1 ' . wp_json_encode( [ 'buttonText' => 'Request a consultation →', 'buttonUrl' => suburbancm_consult_url(), 'align' => 'full' ] ) . ' /-->' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 }
 ?>
 
@@ -35,7 +35,7 @@ if ( apply_filters( 'suburbancm_footer_cta', $suburbancm_show_cta ) ) {
                 <div class="scm-footer__cta">
                     <p><?php esc_html_e( 'Have a project in mind? Our team will walk you through it.', 'suburbancm' ); ?></p>
                     <div class="scm-btns">
-                        <a class="scm-btn" href="<?php echo esc_url( home_url( '/contact/' ) ); ?>"><?php esc_html_e( 'Request a consultation', 'suburbancm' ); ?></a>
+                        <a class="scm-btn" href="<?php echo esc_url( suburbancm_consult_url() ); ?>"><?php esc_html_e( 'Request a consultation', 'suburbancm' ); ?></a>
                         <a class="scm-btn scm-btn--line" href="<?php echo esc_url( home_url( '/services/' ) ); ?>"><?php esc_html_e( 'Explore services', 'suburbancm' ); ?></a>
                     </div>
                 </div>

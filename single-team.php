@@ -48,7 +48,7 @@ while ( have_posts() ) :
 						</ul>
 					<?php endif; ?>
 					<div class="scm-btns">
-						<a class="scm-btn" href="<?php echo esc_url( home_url( '/contact/' ) ); ?>"><?php esc_html_e( 'Schedule a consultation', 'suburbancm' ); ?></a>
+						<a class="scm-btn" href="<?php echo esc_url( suburbancm_consult_url() ); ?>"><?php esc_html_e( 'Schedule a consultation', 'suburbancm' ); ?></a>
 						<?php if ( $linkedin ) : ?>
 							<a class="scm-btn scm-btn--line" href="<?php echo esc_url( $linkedin ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'LinkedIn ↗', 'suburbancm' ); ?></a>
 						<?php endif; ?>

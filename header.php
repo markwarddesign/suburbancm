@@ -66,7 +66,7 @@
         <?php suburbancm_flat_menu( 'primary-menu', 'primary' ); ?>
     </nav>
     <div class="scm-menu__foot">
-        <a class="scm-btn" href="<?php echo esc_url( home_url( '/contact/' ) ); ?>"><?php esc_html_e( 'Request a consultation', 'suburbancm' ); ?></a>
+        <a class="scm-btn" href="<?php echo esc_url( suburbancm_consult_url() ); ?>"><?php esc_html_e( 'Request a consultation', 'suburbancm' ); ?></a>
         <div class="scm-menu__links">
             <a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>"><?php esc_html_e( 'Contact', 'suburbancm' ); ?></a>
             <a href="<?php echo esc_url( home_url( '/safety-report/' ) ); ?>"><?php esc_html_e( 'Safety report', 'suburbancm' ); ?></a>

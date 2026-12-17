@@ -2,9 +2,11 @@
 /**
  * Send website inquiries to the ProjectAire CRM pipeline.
  *
- * When the contact form (WPForms) is submitted, its fields are matched by type and label
- * and posted to the CRM inquiry endpoint. WPForms still sends its usual email, so a CRM
- * outage never loses a lead; failures are written to the PHP error log.
+ * When the Project Inquiry form (WPForms, on the Request a Consultation page) is submitted,
+ * its fields are matched by type and label and posted to the CRM inquiry endpoint. The general
+ * Contact form is email-only, so vendors, job seekers and other messages stay out of the
+ * pipeline. WPForms still sends its usual email, so a CRM outage never loses a lead; failures
+ * are written to the PHP error log.
  *
  * The endpoint URL holds a write key, and this repo is public, so it lives in the database:
  * Settings › General › "CRM inquiry URL" (or the SUBURBANCM_CRM_INQUIRY_URL constant).
@@ -23,12 +25,33 @@ function suburbancm_crm_url() {
 }
 
 /**
- * WPForms form IDs whose entries go to the CRM. 317 is the Contact page form.
+ * WPForms form IDs whose entries go to the CRM: the form named "Project Inquiry".
+ * Until that form exists, the Contact page form (317) keeps feeding the CRM.
  *
  * @return int[]
  */
 function suburbancm_crm_form_ids() {
-	return array_map( 'intval', (array) apply_filters( 'suburbancm_crm_form_ids', [ 317 ] ) );
+	$forms = post_type_exists( 'wpforms' ) ? get_posts(
+		[
+			'post_type'      => 'wpforms',
+			'title'          => 'Project Inquiry',
+			'posts_per_page' => 1,
+			'fields'         => 'ids',
+		]
+	) : [];
+	return array_map( 'intval', (array) apply_filters( 'suburbancm_crm_form_ids', $forms ?: [ 317 ] ) );
+}
+
+/**
+ * Where "Request a consultation" buttons go: the page with the Project Inquiry form,
+ * or the Contact page until that page is published.
+ *
+ * @return string
+ */
+function suburbancm_consult_url() {
+	$page = get_page_by_path( 'request-a-consultation' );
+	$url  = $page && 'publish' === $page->post_status ? get_permalink( $page ) : home_url( '/contact/' );
+	return (string) apply_filters( 'suburbancm_consult_url', $url );
 }
 
 /**
@@ -47,6 +70,11 @@ function suburbancm_crm_register_setting() {
 		]
 	);
 
+	// The field itself is admin-only: add_settings_field() doesn't exist on REST requests.
+	if ( ! function_exists( 'add_settings_field' ) ) {
+		return;
+	}
+
 	add_settings_field(
 		'suburbancm_crm_inquiry_url',
 		__( 'CRM inquiry URL', 'suburbancm' ),
@@ -58,7 +86,7 @@ function suburbancm_crm_register_setting() {
 				$constant ? ' disabled' : '',
 				$constant
 					? esc_html__( 'Set in wp-config.php (SUBURBANCM_CRM_INQUIRY_URL).', 'suburbancm' )
-					: esc_html__( 'Contact form submissions are posted here (ProjectAire › CRM › inquiry link). Leave blank to turn off.', 'suburbancm' )
+					: esc_html__( 'Project Inquiry form submissions are posted here (ProjectAire › CRM › inquiry link). Leave blank to turn off.', 'suburbancm' )
 			);
 
 			$blocked = (array) get_option( 'suburbancm_crm_blocked', [] );

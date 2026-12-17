@@ -70,6 +70,20 @@ function suburbancm_crm_register_setting() {
 		]
 	);
 
+	register_setting(
+		'general',
+		'suburbancm_form_bcc',
+		[
+			'type'              => 'string',
+			'description'       => __( 'Addresses blind-copied on Project Inquiry form emails.', 'suburbancm' ),
+			'sanitize_callback' => static function ( $value ) {
+				return implode( ', ', array_filter( array_map( 'sanitize_email', explode( ',', (string) $value ) ) ) );
+			},
+			'show_in_rest'      => true,
+			'default'           => '',
+		]
+	);
+
 	// The field itself is admin-only: add_settings_field() doesn't exist on REST requests.
 	if ( ! function_exists( 'add_settings_field' ) ) {
 		return;
@@ -104,6 +118,19 @@ function suburbancm_crm_register_setting() {
 				}
 				echo '</ul><p class="description">' . esc_html__( 'These still arrived by the normal form email.', 'suburbancm' ) . '</p></details>';
 			}
+		},
+		'general'
+	);
+
+	add_settings_field(
+		'suburbancm_form_bcc',
+		__( 'Form email BCC', 'suburbancm' ),
+		static function () {
+			printf(
+				'<input name="suburbancm_form_bcc" type="text" id="suburbancm_form_bcc" value="%s" class="regular-text"><p class="description">%s</p>',
+				esc_attr( get_option( 'suburbancm_form_bcc', '' ) ),
+				esc_html__( 'Blind-copied on Project Inquiry form emails. Separate addresses with commas. Who the emails go to is set on each form in WPForms.', 'suburbancm' )
+			);
 		},
 		'general'
 	);
@@ -345,3 +372,44 @@ function suburbancm_crm_send_inquiry( $fields, $entry, $form_data ) {
 	}
 }
 add_action( 'wpforms_process_complete', 'suburbancm_crm_send_inquiry', 10, 3 );
+
+/**
+ * Blind-copy the addresses in Settings › General › "Form email BCC" on Project Inquiry
+ * form emails. WPForms has no BCC setting, so the header is added to the mail it sends
+ * while that form is being processed.
+ *
+ * @param array $fields    Processed fields.
+ * @param array $entry     Raw entry.
+ * @param array $form_data Form settings.
+ */
+function suburbancm_form_bcc_start( $fields, $entry, $form_data ) {
+	$forms = (array) apply_filters( 'suburbancm_form_bcc_form_ids', suburbancm_crm_form_ids() );
+	if ( get_option( 'suburbancm_form_bcc', '' ) && in_array( (int) ( $form_data['id'] ?? 0 ), array_map( 'intval', $forms ), true ) ) {
+		add_filter( 'wp_mail', 'suburbancm_form_bcc_header' );
+	}
+}
+add_action( 'wpforms_process', 'suburbancm_form_bcc_start', 10, 3 );
+
+/**
+ * Add the Bcc header to an outgoing email.
+ *
+ * @param array $mail wp_mail() arguments.
+ * @return array
+ */
+function suburbancm_form_bcc_header( $mail ) {
+	$bcc = 'Bcc: ' . get_option( 'suburbancm_form_bcc', '' );
+	if ( is_array( $mail['headers'] ?? '' ) ) {
+		$mail['headers'][] = $bcc;
+	} else {
+		$mail['headers'] = trim( (string) ( $mail['headers'] ?? '' ) . "\r\n" . $bcc );
+	}
+	return $mail;
+}
+
+add_action(
+	'wpforms_process_complete',
+	static function () {
+		remove_filter( 'wp_mail', 'suburbancm_form_bcc_header' );
+	},
+	99
+);

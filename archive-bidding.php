@@ -70,7 +70,7 @@ $form_id   = suburbancm_bidder_form_id();
 				<div class="scm-empty">
 					<div class="scm-empty__text">
 						<p class="scm-d scm-h-s"><?php esc_html_e( 'No open bids right now.', 'suburbancm' ); ?></p>
-						<p><?php echo esc_html( __( 'New Invitations to Bid are posted here first, with plans, specs and pre-bid meeting details.', 'suburbancm' ) . ' ' . ( $form_id ? __( "Register below and we'll let you know when the next project goes out to bid.", 'suburbancm' ) : __( 'Join us on ProjectAire below to ask to bid when the next project goes out.', 'suburbancm' ) ) ); ?></p>
+						<p><?php echo esc_html( __( 'New Invitations to Bid are posted here first, with plans, specs and pre-bid meeting details.', 'suburbancm' ) . ' ' . ( $form_id ? __( "Register below and we'll let you know when the next project goes out to bid.", 'suburbancm' ) : __( 'Follow us on ProjectAire to hear when the next project goes out to bid.', 'suburbancm' ) ) ); ?></p>
 					</div>
 					<a class="scm-btn" href="#register"><?php echo esc_html( $form_id ? __( 'Register your company ↓', 'suburbancm' ) : __( 'How to bid with us ↓', 'suburbancm' ) ); ?></a>
 				</div>
@@ -92,17 +92,36 @@ $form_id   = suburbancm_bidder_form_id();
 				] ) . ' --><!-- wp:wpforms/form-selector {"formId":"' . $form_id . '","displayTitle":false,"displayDesc":false} /--><!-- /wp:suburbancm/form-panel -->'
 			);
 		} else {
-			// No registration form: send subcontractors to our company page on ProjectAire Community,
-			// where they join free and ask to bid in Bid Center (and skip the footer's own band).
+			// No registration form: bidding runs through our public pages on ProjectAire Community,
+			// so show the steps and link there (and skip the footer's own band).
 			add_filter( 'suburbancm_footer_cta', '__return_false' );
-			echo do_blocks( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- block output.
-				'<!-- wp:suburbancm/cta-1 ' . wp_json_encode( [
-					'title'       => __( 'Bid with us on ProjectAire.', 'suburbancm' ),
-					'description' => __( 'We put projects out for bid through the ProjectAire Bid Center. Create a free account, find Suburban Construction Management, and ask to bid on the projects that fit your trade.', 'suburbancm' ),
-					'buttonText'  => __( 'Find us on ProjectAire ↗', 'suburbancm' ),
-					'buttonUrl'   => apply_filters( 'suburbancm_bid_community_url', 'https://projectaire.app/community/company/suburban-construction-management' ),
-				] ) . ' /-->'
-			);
+			$company_url = (string) apply_filters( 'suburbancm_bid_community_url', 'https://projectaire.app/community/company/suburban-construction-management' );
+			$steps       = [
+				[ __( "See what's out for bid", 'suburbancm' ), __( 'Our open projects are listed on this page and on our ProjectAire page. You can look without an account.', 'suburbancm' ) ],
+				[ __( 'Create a free account', 'suburbancm' ), __( 'Sign up on ProjectAire and follow Suburban Construction Management to hear when we post a project.', 'suburbancm' ) ],
+				[ __( 'Ask to bid', 'suburbancm' ), __( 'Pick a project that fits your trade and ask to bid. Once we approve your request, you get the plans and specs.', 'suburbancm' ) ],
+			];
+			?>
+			<section class="scm-bidsteps scm-bg-gold">
+				<div class="scm-wrap scm-section">
+					<h2 class="scm-d scm-h-l"><?php esc_html_e( 'How to bid with us.', 'suburbancm' ); ?></h2>
+					<p class="scm-lede"><?php esc_html_e( 'We put our projects out for bid on ProjectAire, the platform we run our jobs on. It is free for subcontractors.', 'suburbancm' ); ?></p>
+					<ol class="scm-bidsteps__list">
+						<?php foreach ( $steps as $n => $step ) : ?>
+							<li>
+								<span class="scm-d scm-bidsteps__num" aria-hidden="true"><?php echo esc_html( $n + 1 ); ?></span>
+								<h3><?php echo esc_html( $step[0] ); ?></h3>
+								<p><?php echo esc_html( $step[1] ); ?></p>
+							</li>
+						<?php endforeach; ?>
+					</ol>
+					<div class="scm-btns">
+						<a class="scm-btn scm-btn--ink" href="<?php echo esc_url( 'https://projectaire.app/signup?next=' . rawurlencode( (string) wp_parse_url( $company_url, PHP_URL_PATH ) ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Create a free account ↗', 'suburbancm' ); ?></a>
+						<a class="scm-btn scm-btn--line" href="<?php echo esc_url( trailingslashit( $company_url ) . 'bids' ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See our projects on ProjectAire ↗', 'suburbancm' ); ?></a>
+					</div>
+				</div>
+			</section>
+			<?php
 		}
 		?>
 	</div>

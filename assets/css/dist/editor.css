@@ -610,6 +610,14 @@ body.scm-menu-open { overflow: hidden; }
 }
 .scm-cta__text .scm-lede { max-width: 640px; }
 /* Bid opportunities list */
+/* Bidding page: how to bid, three numbered steps on gold */
+.scm-bidsteps.scm-bg-gold { border-top: 6px solid var(--scm-ink); }
+.scm-bidsteps .scm-lede { max-width: 640px; margin-top: 16px; }
+.scm-bidsteps__list { list-style: none; margin: 40px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
+.scm-bidsteps__list li { border-top: 3px solid var(--scm-ink); padding-top: 18px; }
+.scm-bidsteps__num { display: block; font-size: 44px; line-height: 1; }
+.scm-bidsteps__list h3 { margin: 14px 0 8px; font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
+.scm-bidsteps__list p { margin: 0; font-size: 17px; line-height: 1.6; color: var(--scm-ink-3); }
 .scm-bids__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 32px; }
 .scm-bids__count { font-size: 15px; font-weight: 700; color: var(--scm-muted-on-dark); }
 .scm-bid-list { margin: 0; padding: 0; list-style: none; border-top: 4px solid var(--scm-gold); }

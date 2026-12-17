@@ -11,6 +11,10 @@ $show_all   = $attributes['showAll'] ?? true;
 $selected   = array_map( 'intval', (array) ( $attributes['selectedTeamMembers'] ?? [] ) );
 $cta_text   = $attributes['ctaText'] ?? '';
 $cta_url    = $attributes['ctaUrl'] ?? '';
+// The block's default link is the Contact page; consultations have their own page now.
+if ( '/contact/' === $cta_url && function_exists( 'suburbancm_consult_url' ) ) {
+	$cta_url = suburbancm_consult_url();
+}
 
 $args = [
 	'post_type'      => 'team',

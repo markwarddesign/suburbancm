@@ -210,7 +210,9 @@
 /* Bidding page: how to bid, three numbered steps on gold */
 .scm-bidsteps.scm-bg-gold { border-top: 6px solid var(--scm-ink); }
 .scm-bidsteps .scm-lede { max-width: 640px; margin-top: 16px; }
-.scm-bidsteps__list { list-style: none; margin: 40px 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
+.scm-bidsteps__list { list-style: none; margin: 40px 0; padding: 0; display: grid; gap: 32px; }
+@media (min-width: 900px) { .scm-bidsteps__list { grid-template-columns: repeat(3, 1fr); } }
+.scm-bidsteps__list p { max-width: 560px; }
 .scm-bidsteps__list li { border-top: 3px solid var(--scm-ink); padding-top: 18px; }
 .scm-bidsteps__num { display: block; font-size: 44px; line-height: 1; }
 .scm-bidsteps__list h3 { margin: 14px 0 8px; font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; }

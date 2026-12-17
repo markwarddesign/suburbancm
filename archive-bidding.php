@@ -117,7 +117,7 @@ $form_id   = suburbancm_bidder_form_id();
 					</ol>
 					<div class="scm-btns">
 						<a class="scm-btn scm-btn--ink" href="<?php echo esc_url( 'https://projectaire.app/signup?next=' . rawurlencode( (string) wp_parse_url( $company_url, PHP_URL_PATH ) ) ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'Create a free account ↗', 'suburbancm' ); ?></a>
-						<a class="scm-btn scm-btn--line" href="<?php echo esc_url( trailingslashit( $company_url ) . 'bids' ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See our projects on ProjectAire ↗', 'suburbancm' ); ?></a>
+						<a class="scm-btn scm-btn--line" href="<?php echo esc_url( trailingslashit( $company_url ) . 'bids' ); ?>" target="_blank" rel="noopener"><?php esc_html_e( 'See our projects ↗', 'suburbancm' ); ?></a>
 					</div>
 				</div>
 			</section>
